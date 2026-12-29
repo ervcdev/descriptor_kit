@@ -1,0 +1,44 @@
+name: ci-and-pages
+# Before the first push: Settings > Pages > Source: GitHub Actions. Without it, "deploy" fails.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Public conformance cases, pinned
+        run: |
+          git clone https://github.com/KHADEVS/soroban-clear-sign-cases ../casos
+          git -C ../casos checkout 57ed8c7c50963f5118caf5215776d6a6e5c2dec3
+          npm run conformance -- ../casos
+      - run: npm run build:lib
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

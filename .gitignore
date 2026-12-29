@@ -1,0 +1,9 @@
+node_modules/
+.env
+.keys.json
+out/
+dist/
+lib/
+notas/
+CLAUDE.local.md
+.claude/settings.local.json

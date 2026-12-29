@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Descriptor Kit</title>
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Descriptor Kit</h1>
+      <p>See what a Soroban contract call does <strong>before</strong> you sign it.</p>
+    </header>
+    <form id="form">
+      <label for="input">What you are asked to sign (transaction or authorization XDR), or the hash of a sent transaction</label>
+      <textarea id="input" rows="4" spellcheck="false" placeholder="AAAAAgAAAA…  or a 64-character hash"></textarea>
+      <div class="row">
+        <select id="network" aria-label="Network">
+          <option value="testnet">Testnet</option>
+          <option value="mainnet">Mainnet</option>
+        </select>
+        <button type="submit">Explain</button>
+      </div>
+    </form>
+    <section class="examples" aria-label="Examples">
+      <span>Try an example</span>
+      <div id="examples"></div>
+    </section>
+    <p id="status" role="status"></p>
+    <section id="result" aria-label="Explanation"></section>
+    <footer>
+      Read-only: it asks for no keys and signs nothing. A description is a claim by whoever wrote the
+      descriptor, not proof that a contract is honest.
+      <a href="https://github.com/overcat/stellar-protocol/blob/sep-contract-display-descriptors/ecosystem/sep_contractdisplaydescriptors.md">Draft spec</a>
+    </footer>
+  </main>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>
