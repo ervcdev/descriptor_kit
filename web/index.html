@@ -3,17 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>Descriptor Kit</title>
   <link rel="icon" href="data:,">
 </head>
 <body>
-  <main>
-    <header>
+  <header>
+    <div>
       <h1>Descriptor Kit</h1>
-      <p>See what a Soroban contract call does <strong>before</strong> you sign it.</p>
-    </header>
+      <p>What you are asked to sign, against what it actually does.</p>
+    </div>
+    <!-- Navigation between views goes here once "Descriptor Check" works. -->
+    <button type="button" id="own">Check your own</button>
+  </header>
+  <main id="explain-view">
+    <nav class="examples" aria-label="Examples">
+      <span>Examples</span>
+      <div id="examples"></div>
+    </nav>
+    <p id="status" role="status"></p>
+    <section id="result" aria-label="Explanation"></section>
     <form id="form">
-      <label for="input">What you are asked to sign (transaction or authorization XDR), or the hash of a sent transaction</label>
+      <h2>Check your own</h2>
+      <label for="input">Transaction or authorization XDR, or the hash of a sent transaction</label>
       <textarea id="input" rows="4" spellcheck="false" placeholder="AAAAAgAAAA…  or a 64-character hash"></textarea>
       <div class="row">
         <select id="network" aria-label="Network">
@@ -23,18 +35,12 @@
         <button type="submit">Explain</button>
       </div>
     </form>
-    <section class="examples" aria-label="Examples">
-      <span>Try an example</span>
-      <div id="examples"></div>
-    </section>
-    <p id="status" role="status"></p>
-    <section id="result" aria-label="Explanation"></section>
-    <footer>
-      Read-only: it asks for no keys and signs nothing. A description is a claim by whoever wrote the
-      descriptor, not proof that a contract is honest.
-      <a href="https://github.com/overcat/stellar-protocol/blob/sep-contract-display-descriptors/ecosystem/sep_contractdisplaydescriptors.md">Draft spec</a>
-    </footer>
   </main>
+  <footer>
+    Read-only: it asks for no keys and signs nothing. A description is a claim by whoever wrote the
+    descriptor, not proof that a contract is honest.
+    <a href="https://github.com/overcat/stellar-protocol/blob/sep-contract-display-descriptors/ecosystem/sep_contractdisplaydescriptors.md">Draft spec</a>
+  </footer>
   <script type="module" src="./main.ts"></script>
 </body>
 </html>
