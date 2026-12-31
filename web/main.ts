@@ -6,6 +6,8 @@ import type { AuthNode, AuthView } from '../src/transaction.ts';
 import front from '../descriptors/aquarius-front.json?raw';
 import router from '../descriptors/aquarius-router.json?raw';
 import saved from './examples.json';
+import { showCheck } from './check.ts';
+import { el, rows } from './dom.ts';
 import { savedReader, type Example } from './saved.ts';
 
 const descriptors = [front, router].map(parseDescriptor);
@@ -16,28 +18,6 @@ const input = $<HTMLTextAreaElement>('#input');
 const network = $<HTMLSelectElement>('#network');
 const result = $('#result');
 const state = $('#status');
-
-/** Everything from the chain is shown as text, never as HTML. */
-function el(tag: string, className = '', text?: string) {
-  const node = document.createElement(tag);
-  node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function rows(lines: { label: string; value: string }[]) {
-  const list = el('dl');
-  for (const line of lines) {
-    const value = el('dd', '', line.value);
-    // A long structure scrolls in place, so it does not push the explanation off the screen. Nothing is cut.
-    if (line.value.length > 200) {
-      value.className = 'long';
-      value.tabIndex = 0;
-    }
-    list.append(el('dt', '', line.label), value);
-  }
-  return list;
-}
 
 /** The pasted input, shown as it is: long, and unreadable on purpose. */
 type Source = { title: string; text: string };
@@ -226,7 +206,24 @@ $('#form').addEventListener('submit', (event) => {
   void run().then(() => state.scrollIntoView());
 });
 
+/** Two views of one page, chosen by the address so that each can be linked. */
+function view() {
+  const check = location.hash === '#check';
+  $('#explain-view').hidden = check;
+  $('#check-view').hidden = !check;
+  for (const link of document.querySelectorAll('header nav a')) {
+    if ((link.getAttribute('href') === '#check') === check) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+}
+showCheck();
+window.addEventListener('hashchange', view);
+view();
+
 $('#own').addEventListener('click', () => {
+  location.hash = '';
+  $('#check-view').hidden = true;
+  $('#explain-view').hidden = false;
   input.focus();
   input.select();
 });

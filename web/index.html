@@ -10,7 +10,10 @@
 <body>
   <header>
     <h1>Descriptor Kit</h1>
-    <!-- Navigation between views goes here once "Descriptor Check" works. -->
+    <nav aria-label="Views">
+      <a href="#">Explain</a>
+      <a href="#check">Descriptor Check</a>
+    </nav>
     <button type="button" id="own">Check your own</button>
   </header>
   <main id="explain-view">
@@ -34,6 +37,7 @@
       </div>
     </form>
   </main>
+  <main id="check-view" hidden></main>
   <footer>
     Read-only: it asks for no keys and signs nothing. A description is a claim by whoever wrote the
     descriptor, not proof that a contract is honest.

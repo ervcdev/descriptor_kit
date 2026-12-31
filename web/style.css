@@ -68,6 +68,23 @@ form { margin-top: 40px; border-top: 2px solid var(--ink); padding-top: 16px; }
 label { display: block; margin-bottom: 8px; font-family: var(--serif); font-size: 0.95rem; letter-spacing: 0; text-transform: none; }
 textarea { width: 100%; padding: 10px; font-family: var(--mono); font-size: 0.82rem; resize: vertical; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+header nav { display: flex; gap: 18px; margin-right: auto; font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.09em; text-transform: uppercase; }
+header nav a { padding: 8px 0; color: var(--soft); text-decoration: none; border-bottom: 2px solid transparent; }
+header nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--ink); }
+
+/* Descriptor Check: the transactions side by side, one of them opened below. */
+.strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 6px; margin: 14px 0 20px; padding: 0; list-style: none; }
+.strip button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 8px 10px; font-family: var(--mono); font-size: 0.72rem; }
+.strip .result { font-weight: 700; overflow-wrap: anywhere; text-align: left; }
+.strip button.flagged { border: 2px solid var(--error); }
+.strip button.flagged .result { color: var(--error); }
+.strip button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.strip button[aria-pressed="true"] .result { color: inherit; }
+.verdict { border: 2px solid var(--ink); padding: 16px; margin: 12px 0 20px; }
+.verdict h2 { font: 700 2rem/1.1 var(--serif); letter-spacing: 0; text-transform: none; color: var(--ink); margin: 0 0 8px; }
+.verdict p, .alarm p { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+.alarm h2 { overflow-wrap: anywhere; }
+
 footer { margin-top: 40px; padding-bottom: 40px; color: var(--soft); font-size: 0.9rem; font-style: italic; }
 a { color: inherit; }
 @media (max-width: 480px) {
