@@ -120,10 +120,10 @@ export function check(explanation: Explanation, events: Json[] | undefined, netw
   // The one hidden from every wallet is named first.
   const missing = outflows.filter((o) => o.level !== 'summary').sort((a, b) => Number(b.level === 'nowhere') - Number(a.level === 'nowhere'));
   const unshown = missing.find((o) => !most.has(o.token));
-  if (unshown) return report('HIDDEN_OUTFLOW', `${unshown.value} of ${unshown.token} left. ${WHERE[unshown.level]}`);
+  if (unshown) return report('HIDDEN_OUTFLOW', `${unshown.value} of ${unshown.token} left; ${WHERE[unshown.level]}`);
   if (missing.length) {
     const { token, value, level } = missing[0];
-    return report('AMOUNT_MISMATCH', `${value} of ${token} left, and the summary shows ${most.get(token)}. ${WHERE[level]}`);
+    return report('AMOUNT_MISMATCH', `${value} of ${token} left, and the summary shows ${most.get(token)}; ${WHERE[level]}`);
   }
   if (doubts.length) return report('UNCLEAR', doubts.join('; '));
   return report('MATCHES', 'everything that left is covered by a shown amount');
