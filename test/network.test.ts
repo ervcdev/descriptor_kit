@@ -115,6 +115,59 @@ test('RPC: a missing function is not an error, a failing node is', async (t) => 
   await assert.rejects(reader.getter(ID, 'symbol'));
 });
 
+/** A node that fails in the given ways, one per request, and then answers `good`. */
+async function flaky(t: TestContext, fails: ('drop' | 'silent')[], good: Json) {
+  const seen = { requests: 0 };
+  const server = http.createServer(async (request, response) => {
+    let text = '';
+    for await (const chunk of request) text += chunk;
+    const fail = fails[seen.requests++];
+    if (fail === 'drop') return void request.socket.destroy();
+    if (fail === 'silent') return;
+    response.statusCode = good.status ?? 200;
+    response.setHeader('content-type', 'application/json');
+    response.end(JSON.stringify(text ? { jsonrpc: '2.0', id: JSON.parse(text).id, ...good.json } : (good.json ?? {})));
+  });
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  t.after(() => (server.closeAllConnections(), server.close()));
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  return { seen, network: { passphrase: Networks.TESTNET, rpc: url, horizon: url, timeout: 1000 } };
+}
+const SAC = entry({ contract_data: { ext: 'v0', contract: ID, key: 'ledger_key_contract_instance', durability: 'persistent', val: { contract_instance: { executable: 'stellar_asset', storage: null } } } });
+const SENT = { json: { envelope_xdr: 'AAAA', ledger: 7, successful: true } };
+
+test('a dropped connection or a silent node is tried twice more, within the time limit', async (t) => {
+  for (const fails of [['drop', 'drop'], ['silent']] as const) {
+    const rpcNode = await flaky(t, [...fails], SAC);
+    assert.equal((await rpcReader(rpcNode.network).executable(ID)).executable, 'stellar_asset');
+    assert.equal(rpcNode.seen.requests, fails.length + 1);
+    const horizon = await flaky(t, [...fails], SENT);
+    assert.equal((await rpcReader(horizon.network).transaction('ab'.repeat(32)))!.ledger, 7);
+    assert.equal(horizon.seen.requests, fails.length + 1);
+  }
+});
+
+test('three failures are enough: no fourth try, and the time limit holds', async (t) => {
+  const node = await flaky(t, ['silent', 'silent', 'silent', 'silent'], SENT);
+  const started = Date.now();
+  await assert.rejects(rpcReader(node.network).transaction('ab'.repeat(32)), (e) => e instanceof ExplainError && e.code === 'unreachable');
+  assert.equal(node.seen.requests, 3);
+  assert.ok(Date.now() - started < 1400, `took ${Date.now() - started} ms`);
+});
+
+test('an answer from the node is final, even when it is an error', async (t) => {
+  for (const good of [{ status: 404 }, { status: 429 }, { status: 500 }, { json: { error: { code: -32602, message: 'bad' } } }]) {
+    const node = await flaky(t, [], good);
+    await assert.rejects(rpcReader(node.network).executable(ID));
+    assert.equal(node.seen.requests, 1, JSON.stringify(good));
+  }
+  for (const status of [404, 500]) {
+    const node = await flaky(t, [], { status });
+    await rpcReader(node.network).transaction('ab'.repeat(32)).catch(() => {});
+    assert.equal(node.seen.requests, 1, String(status));
+  }
+});
+
 // ---------- explain() with a reader of our own ----------
 
 const input = (name: string, type: Json) => ({ name, type });

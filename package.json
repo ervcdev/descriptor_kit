@@ -37,6 +37,9 @@
     "typecheck": "tsc -p .",
     "conformance": "node conformance/run.ts",
     "demo": "node scripts/demo-testnet.ts",
+    "check": "node scripts/check.ts",
+    "report": "node scripts/report.ts",
+    "verify": "node scripts/verify.ts",
     "build:lib": "node -e \"fs.rmSync('lib',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
     "prepack": "npm run build:lib"
   },
