@@ -9,6 +9,22 @@ stranger spend 100 USDC. Descriptor Kit can. Paste what you are asked to sign an
 what happens, how much, to whom and until when. If something cannot be checked against the ledger, you get
 the raw data and the reason, never a guess.
 
+## For judges, 60 seconds
+
+Needs Node.js 22.18 or newer. No keys or accounts.
+
+1. `npm install && npm run dev`, then open http://localhost:5173. A fake USDC is already on screen with its warning.
+2. Open **Descriptor Check** and switch to **Altered by us for the demo**: every transaction turns `HIDDEN_OUTFLOW`.
+3. `npm run verify`: reads our four Testnet transactions from the network and computes the saved report again.
+4. `npm test`: 85 tests.
+
+| Criterion | What to look at | Proof |
+| --- | --- | --- |
+| Working product | Paste a hash, a transaction or an authorization and read it | `npm run dev`, `npm run verify`, [our Testnet transactions](docs/testnet.md) |
+| Innovation | A descriptor is not taken at its word: what it shows is compared with what left | `npm run check`, [the report](docs/descriptor-check.md): 7 Mainnet transactions of others, 2 descriptors, of which 1 no longer matches its contract |
+| Market fit | A wallet or dApp calls one function, `explain`, and gets words or raw data with the reason | [Use it in your code](#use-it-in-your-code) |
+| Code quality | Small library, tests that run without the network, public cases of another project | `npm test`, `npm run typecheck`, 23 of 23 cases ([how](#check-it-yourself)) |
+
 ![A transfer of a token named USDC, with a warning that Circle did not issue it](docs/screenshot.png)
 
 ## Who it is for
@@ -78,6 +94,10 @@ Each token that left also says where a wallet following the draft shows the paym
 | `summary` | In the description of the called function |
 | `authorization tree only` | The summary omits it. It is listed only as a transfer under the authorization |
 | `nowhere` | In neither one. Only this is hidden from every wallet that follows the draft |
+
+The results for 7 transactions are saved in [docs/descriptor-check.md](docs/descriptor-check.md) and shown in the
+**Descriptor Check** view of the page. `npm run report` reads them again and `npm run verify` computes them again
+from the saved data.
 
 `descriptors/altered/aquarius-front-hides-payment.json` is **altered by us for the demo**: it drops "You pay".
 The same command with it answers `HIDDEN_OUTFLOW`, level `authorization tree only`: the transfer of XLM is
@@ -151,13 +171,15 @@ If the contract is upgraded, the old description stops applying.
 | `src/load.ts` | Strict JSON and contract specs |
 | `src/warnings.ts` | Lookalike assets and unlimited allowances |
 | `src/check.ts` | Compares the shown amounts with the token events of a sent transaction |
-| `web/` | The page and its saved examples |
+| `scripts/` | The testnet demo, `check`, `report` and `verify` |
+| `web/` | The page, its saved examples and the Descriptor Check view |
 | `scripts/demo-testnet.ts` | Creates the testnet accounts and sends the demo transactions |
 
 ## Check it yourself
 
 ```
-npm test                        # 82 tests
+npm test                        # 85 tests
+npm run verify                  # our 4 Testnet transactions and the saved report
 npm run typecheck
 git clone https://github.com/KHADEVS/soroban-clear-sign-cases ../casos
 npm run conformance -- ../casos # 23 of 23 public cases
@@ -174,10 +196,13 @@ assistance. This is not a professional audit.
 
 - **Simulated:** the examples on the page use saved ledger data and are shown as if you were about to sign them.
   All of them except the Aquarius swap were built for the demo and never sent.
-- **Live network:** reading real Testnet and Mainnet data was tested from the terminal. The same reading from the
-  page in a browser has not been tested yet.
+- **Live network:** reading real Testnet and Mainnet data was tested from the terminal and from the page in headless
+  Chrome. Other browsers and phones were not tried.
 - **Few descriptors:** only the two bundled Aquarius ones. The draft does not define yet how to distribute them,
-  so other contracts are shown raw.
+  so other contracts are shown raw. One of the two, `aquarius-router`, was written for code its contract no longer
+  runs, so it describes no new call.
+- **Saved report:** its events are as a node or the public ledger archive sent them. `npm run verify` computes the
+  verdicts again from them and does not ask for them again.
 - **Busy contracts in the past:** a sent transaction may be shown raw if its contract changed since. We have no
   way to read past ledger state.
 - **Not described:** contract deployments and classic operations. They are shown raw.
