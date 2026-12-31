@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { Asset, Networks, StrKey } from '@stellar/stellar-sdk';
 import savedExamples from '../web/examples.json' with { type: 'json' };
 import { savedReader, type Example } from '../web/saved.ts';
+import { judge } from '../scripts/replay.ts';
 import { check } from '../src/check.ts';
 import type { Json } from '../src/core.ts';
 import { explain, parseDescriptor, type Explanation } from '../src/index.ts';
@@ -110,5 +111,16 @@ test('other events, mints and what others pay are not the user’s outflow', asy
 test('the page never loads an altered descriptor', () => {
   for (const file of fs.readdirSync(new URL('../web/', import.meta.url))) {
     assert.doesNotMatch(fs.readFileSync(new URL(`../web/${file}`, import.meta.url), 'utf8'), /altered\//);
+  }
+});
+
+test('the saved report gives the same verdicts when computed again', async () => {
+  const report = JSON.parse(fs.readFileSync(new URL('../docs/descriptor-check.json', import.meta.url), 'utf8'));
+  for (const { id, file } of report.descriptors) {
+    const descriptor = parseDescriptor(read(file.replace('descriptors/', '')));
+    assert.equal(report.results[id].length, report.transactions.length);
+    for (const [i, saved] of report.results[id].entries()) {
+      assert.deepEqual(await judge(report.transactions[i], report.answers, descriptor, report.network), saved);
+    }
   }
 });
