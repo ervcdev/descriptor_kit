@@ -39,7 +39,7 @@ export type Network = {
   horizon: string;
   /** Sent to the RPC node only, for example an API key. */
   headers?: Record<string, string>;
-  /** Milliseconds to wait for each answer. Default: 15 seconds. */
+  /** Milliseconds to wait for each answer, retries included. Default: 15 seconds. */
   timeout?: number;
 };
 export const NETWORKS = {
@@ -84,24 +84,53 @@ export type Reader = {
   getter(id: string, name: 'name' | 'symbol' | 'decimals'): Promise<unknown>;
 };
 
+const ATTEMPTS = 3;
+
+/**
+ * Tries again when no answer arrived at all: a timeout or a network error. What a node did answer is final.
+ * All attempts share one time limit: each may use 60% of what is left, and the last one all of it.
+ */
+async function retried<T>(timeout: number, lost: (error: any) => boolean, attempt: (limit: number) => Promise<T>): Promise<T> {
+  const deadline = Date.now() + timeout;
+  for (let n = 1; ; n++) {
+    const left = deadline - Date.now();
+    try {
+      return await attempt(Math.ceil(n < ATTEMPTS ? left * 0.6 : left));
+    } catch (error) {
+      const rest = deadline - Date.now();
+      if (n === ATTEMPTS || rest <= 1 || !lost(error)) throw error;
+      await new Promise((done) => setTimeout(done, Math.min(250 * n, rest / 10)));
+    }
+  }
+}
+
+/** The SDK's own HTTP error without a response: the request or its answer got lost. */
+const lostByRpc = (error: any) => error?.name === 'AxiosError' && !error.response;
+
 export function rpcReader(network: NetworkName | Network): Reader {
   const { rpc: url, horizon, passphrase, headers, timeout = 15_000 } = resolve(network);
-  const server = new rpc.Server(url, { timeout, headers, allowHttp: url.startsWith('http://') });
+  const ask = <T>(call: (server: rpc.Server) => Promise<T>) =>
+    retried(timeout, lostByRpc, (limit) => call(new rpc.Server(url, { timeout: limit, headers, allowHttp: url.startsWith('http://') })));
 
   async function contractData(key: xdr.LedgerKey): Promise<{ value: Json; modified?: number }> {
-    const found = (await server.getLedgerEntries(key)).entries[0];
+    const found = (await ask((server) => server.getLedgerEntries(key))).entries[0];
     if (!found) throw new Error('not found on the ledger');
     return { value: (found.val.toJson() as Json).contract_data.val, modified: found.lastModifiedLedgerSeq };
   }
 
   return {
     async transaction(hash) {
-      const response = await fetch(`${horizon}/transactions/${hash}`, { signal: AbortSignal.timeout(timeout) }).catch(() => {
+      // Reading the body is part of the attempt: a connection can also break halfway.
+      const get = async (limit: number) => {
+        const response = await fetch(`${horizon}/transactions/${hash}`, { signal: AbortSignal.timeout(limit) });
+        return { status: response.status, ok: response.ok, body: await response.text() };
+      };
+      const response = await retried(timeout, () => true, get).catch(() => {
         throw new ExplainError('unreachable', 'Could not reach Horizon. Check your connection and try again.');
       });
       if (response.status === 404) return null;
       if (!response.ok) throw new ExplainError('unreachable', `Horizon answered ${response.status}.`);
-      const found = (await response.json()) as Json;
+      const found = JSON.parse(response.body) as Json;
       return { envelope: found.envelope_xdr, ledger: found.ledger, successful: found.successful };
     },
     async executable(id) {
@@ -117,7 +146,7 @@ export function rpcReader(network: NetworkName | Network): Reader {
       return { hash: value.bytes, modified };
     },
     async spec(wasmHash) {
-      const wasm = await server.getContractWasmByHash(wasmHash, 'hex');
+      const wasm = await ask((server) => server.getContractWasmByHash(wasmHash, 'hex'));
       if (hex(hash(wasm as any)) !== wasmHash) throw new Error('the node returned different code than requested');
       return specFromEntries(contract.Spec.fromWasm(wasm).entries.map((entry: any) => entry.toJson()));
     },
@@ -128,7 +157,7 @@ export function rpcReader(network: NetworkName | Network): Reader {
         .addOperation(new Contract(id).call(name))
         .setTimeout(30)
         .build();
-      const simulation = await server.simulateTransaction(tx);
+      const simulation = await ask((server) => server.simulateTransaction(tx));
       if (rpc.Api.isSimulationError(simulation) || !simulation.result) return undefined;
       return scValToNative(simulation.result.retval);
     },
