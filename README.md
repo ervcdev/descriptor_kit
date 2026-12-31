@@ -71,8 +71,17 @@ transaction and adds up what left the accounts that authorized it. It only reads
 | `NOT_DESCRIBED` | The descriptor does not describe the call |
 | `UNCLEAR` | It cannot be told: a failed transaction, events that cannot be read, an allowance granted, or an event that claims to be an asset it is not. It never counts as a match |
 
+Each token that left also says where a wallet following the draft shows the payment:
+
+| Level | Meaning |
+| --- | --- |
+| `summary` | In the description of the called function |
+| `authorization tree only` | The summary omits it. It is listed only as a transfer under the authorization |
+| `nowhere` | In neither one. Only this is hidden from every wallet that follows the draft |
+
 `descriptors/altered/aquarius-front-hides-payment.json` is **altered by us for the demo**: it drops "You pay".
-The same command with it answers `HIDDEN_OUTFLOW`. The page does not load it.
+The same command with it answers `HIDDEN_OUTFLOW`, level `authorization tree only`: the transfer of XLM is
+still listed under the authorization. The page never uses it as a descriptor of its own.
 
 The Aquarius transaction was made by someone else. An RPC node keeps events for about a week, so for older
 Mainnet transactions they are read from the [public ledger archive](https://registry.opendata.aws/aws-public-blockchain/).

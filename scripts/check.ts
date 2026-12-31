@@ -24,7 +24,7 @@ const descriptor = parseDescriptor(source);
 const { note } = JSON.parse(source);
 console.log(`Descriptor ${file} on ${network}${note ? `\n!! ${note}` : ''}`);
 
-const list = (amounts: Amount[]) => amounts.map((a) => `\n      ${a.value} of ${a.token}`).join('') || ' nothing';
+const list = (amounts: (Amount & { level?: string })[]) => amounts.map((a) => `\n      ${a.value} of ${a.token}${a.level ? ` [${a.level}]` : ''}`).join('') || ' nothing';
 const count: Partial<Record<Result, number>> = {};
 
 for (const hash of hashes.map((h) => h.toLowerCase())) {

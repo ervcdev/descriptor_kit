@@ -50,7 +50,19 @@ test('a description carries its amounts as data: the token and the whole number'
 test('what left is what was shown: MATCHES', async () => {
   const report = await verdict([pay, receive, transfer(XRF, ROUTER, contract(3), 5n, XRF_ASSET)]);
   assert.equal(report.result, 'MATCHES');
-  assert.deepEqual(report.left, [{ token: XLM, value: '10000000' }]);
+  assert.deepEqual(report.left, [{ token: XLM, value: '10000000', level: 'summary' }]);
+});
+
+test('each token that left says where a wallet shows it', async () => {
+  const level = async (events: Json[], file?: string) => (await verdict(events, file)).left.map((l) => l.level);
+  const altered = await verdict([pay], 'altered/aquarius-front-hides-payment.json');
+  assert.deepEqual(altered.left.map((l) => l.level), ['authorization tree only']);
+  assert.match(altered.reason, /the descriptor's summary omits this payment; it is visible only in the authorization tree/);
+  // The tree authorizes a transfer of 1 XLM: more than that is shown nowhere, and neither is another token.
+  assert.deepEqual(await level([pay, pay]), ['nowhere']);
+  assert.deepEqual(await level([pay, transfer(FAKE, USER, ROUTER, 1n)]), ['summary', 'nowhere']);
+  const hidden = await verdict([pay, transfer(FAKE, USER, ROUTER, 1n)], 'altered/aquarius-front-hides-payment.json');
+  assert.match(hidden.reason, /1 of .* left.*nowhere/);
 });
 
 test('a token that left and is not shown: HIDDEN_OUTFLOW', async () => {
@@ -70,7 +82,7 @@ test('an event of a contract that is not the token does not count, and is not tr
   const forged = transfer(FAKE, USER, ROUTER, 999_000_000n, 'native');
   const report = await verdict([pay, receive, forged]);
   assert.equal(report.result, 'UNCLEAR');
-  assert.deepEqual(report.left, [{ token: XLM, value: '10000000' }]);
+  assert.deepEqual(report.left, [{ token: XLM, value: '10000000', level: 'summary' }]);
   assert.match(report.reason, /is not that asset/);
   // The same claim about somebody else's money changes nothing.
   assert.equal((await verdict([pay, transfer(FAKE, ROUTER, contract(3), 5n, 'native')])).result, 'MATCHES');
