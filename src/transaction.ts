@@ -13,7 +13,7 @@ export type InvokeOperation = { host: Json; auth: Json[]; source?: string };
 const LEGACY_PREIMAGE = 'legacy preimage (ENVELOPE_TYPE_SOROBAN_AUTHORIZATION): it contains no address';
 
 /** A muxed account counts as its underlying account. */
-function underlying(address: string): string {
+export function underlying(address: string): string {
   if (!address.startsWith('M')) return address;
   return StrKey.encodeEd25519PublicKey(StrKey.decodeMed25519PublicKey(address).subarray(0, 32));
 }

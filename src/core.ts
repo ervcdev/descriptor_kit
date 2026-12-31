@@ -28,12 +28,16 @@ export type Context = {
 };
 
 export type Line = { label: string; value: string };
+/** An amount as data: the token contract and the whole number, unscaled. */
+export type Amount = { token: string; value: string };
 export type Described = {
   described: true;
   contract: string;
   function: string;
   intent: string;
   fields: Line[];
+  /** Ours, not in the draft: every shown amount as data. Absent when there is none. */
+  amounts?: Amount[];
   /** How many arguments are only in `raw`. */
   omitted?: number;
   raw: Line[];
@@ -387,6 +391,7 @@ function apply(ctx: Context, p: Plan, call: Call, authorizer?: string) {
 
   const fields: Line[] = [];
   const claims = new Map<string, string>();
+  const amounts: Amount[] = [];
   let outside = 0;
   for (const [n, field] of (descriptor.fields ?? []).entries()) {
     // §6: a reason may be shown when a check fails, so it never carries the descriptor's own words.
@@ -410,10 +415,11 @@ function apply(ctx: Context, p: Plan, call: Call, authorizer?: string) {
     const claimed = token && !sacAsset(ctx, token) && ctx.tokens[token];
     if (claimed && claimed.source !== 'curated' && typeof claimed.symbol === 'string') claims.set(token!, claimed.symbol);
     fields.push({ label: field.label, value: renderField(ctx, field, found.value, token, call.contract_address) });
+    if (token) amounts.push({ token, value: String(integerOf(found.value)) });
   }
   const listed = new Set((descriptor.fields ?? []).map((f: Json) => f.path[0]));
   const omitted = inputs.filter((i) => !listed.has(i.name)).length + outside;
-  return { fields, omitted, claims: [...claims].map(([contract, symbol]) => ({ symbol, contract })) };
+  return { fields, amounts, omitted, claims: [...claims].map(([contract, symbol]) => ({ symbol, contract })) };
 }
 
 function rawLines(names: Input[] | undefined, args: Json[]): Line[] {
@@ -438,12 +444,13 @@ export function display(ctx: Context, call: Call, node?: { authorizer?: string; 
     if (refused) fail(refused);
     const p = plan(ctx, call);
     if (node && !p.descriptor.auth) fail('the descriptor sets no auth path');
-    const { fields, omitted, claims } = apply(ctx, p, call, node?.authorizer);
+    const { fields, amounts, omitted, claims } = apply(ctx, p, call, node?.authorizer);
     return {
       ...base,
       described: true,
       intent: p.descriptor.intent,
       fields,
+      ...(amounts.length ? { amounts } : {}),
       ...(omitted ? { omitted } : {}),
       raw: rawLines(p.inputs, call.args),
       ...(p.asset ? { asset: p.asset } : {}),

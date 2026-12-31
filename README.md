@@ -54,6 +54,37 @@ These transactions were sent by us with `npm run demo`. Paste any hash into the 
 The Aquarius swap among the examples is a real Mainnet transaction made by someone else. It is there to show
 a third-party contract, not as activity of ours.
 
+## Check a descriptor against what really happened
+
+```
+npm run check -- descriptors/aquarius-front.json --network mainnet 02c785c9a74a500a78025552cf44766a58885236aba2396a456d9651c3e08a44
+```
+
+For each transaction that already ran, it explains the call with that descriptor, reads the token events of the
+transaction and adds up what left the accounts that authorized it. It only reads.
+
+| Result | Meaning |
+| --- | --- |
+| `MATCHES` | Everything that left is covered by an amount the description shows |
+| `HIDDEN_OUTFLOW` | A token left and the description shows no amount of it |
+| `AMOUNT_MISMATCH` | More left than the description shows |
+| `NOT_DESCRIBED` | The descriptor does not describe the call |
+| `UNCLEAR` | It cannot be told: a failed transaction, events that cannot be read, an allowance granted, or an event that claims to be an asset it is not. It never counts as a match |
+
+`descriptors/altered/aquarius-front-hides-payment.json` is **altered by us for the demo**: it drops "You pay".
+The same command with it answers `HIDDEN_OUTFLOW`. The page does not load it.
+
+The Aquarius transaction was made by someone else. An RPC node keeps events for about a week, so for older
+Mainnet transactions they are read from the [public ledger archive](https://registry.opendata.aws/aws-public-blockchain/).
+
+**Limits**
+
+- It compares amounts, not labels. A descriptor that says "you receive" where it should say "you pay", with the
+  right amount, is not detected.
+- Only what leaves is checked. The amount shown as received is not compared with what arrived.
+- It trusts the events. A token that moves balances without emitting an event is not seen.
+- Only the description of the called function is judged, not the calls listed under its authorization.
+
 ## Use it in your code
 
 Not on npm yet. From this repository, `npm install && npm pack` builds a package you can install in your project.
@@ -110,13 +141,14 @@ If the contract is upgraded, the old description stops applying.
 | `src/network.ts` | Reads contracts, code and token data from Horizon and RPC |
 | `src/load.ts` | Strict JSON and contract specs |
 | `src/warnings.ts` | Lookalike assets and unlimited allowances |
+| `src/check.ts` | Compares the shown amounts with the token events of a sent transaction |
 | `web/` | The page and its saved examples |
 | `scripts/demo-testnet.ts` | Creates the testnet accounts and sends the demo transactions |
 
 ## Check it yourself
 
 ```
-npm test                        # 70 tests
+npm test                        # 82 tests
 npm run typecheck
 git clone https://github.com/KHADEVS/soroban-clear-sign-cases ../casos
 npm run conformance -- ../casos # 23 of 23 public cases

@@ -90,7 +90,7 @@ const ATTEMPTS = 3;
  * Tries again when no answer arrived at all: a timeout or a network error. What a node did answer is final.
  * All attempts share one time limit: each may use 60% of what is left, and the last one all of it.
  */
-async function retried<T>(timeout: number, lost: (error: any) => boolean, attempt: (limit: number) => Promise<T>): Promise<T> {
+export async function retried<T>(timeout: number, lost: (error: any) => boolean, attempt: (limit: number) => Promise<T>): Promise<T> {
   const deadline = Date.now() + timeout;
   for (let n = 1; ; n++) {
     const left = deadline - Date.now();

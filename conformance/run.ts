@@ -51,7 +51,7 @@ function run(test: Json) {
 
 // Reasons and notes are free text: only their presence is compared.
 // These are additions of this library, so the cases cannot expect them.
-const OURS = ['notes', 'token_claims', 'delegates', 'same_call'];
+const OURS = ['notes', 'token_claims', 'delegates', 'same_call', 'amounts'];
 const normal = (v: Json): Json => {
   if (Array.isArray(v)) return v.map(normal);
   if (!v || typeof v !== 'object') return v;
