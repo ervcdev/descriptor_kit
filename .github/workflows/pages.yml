@@ -1,5 +1,4 @@
-name: ci-and-pages
-# Before the first push: Settings > Pages > Source: GitHub Actions. Without it, "deploy" fails.
+name: ci
 on:
   push:
     branches: [main]
@@ -26,19 +25,3 @@ jobs:
           npm run conformance -- ../casos
       - run: npm run build:lib
       - run: npm run build
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist
-  deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v5

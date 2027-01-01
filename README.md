@@ -2,7 +2,7 @@
 
 **See what a Soroban contract call really does before you sign it.**
 
-[Live demo](https://ervcdev.github.io/descriptor_kit/) · Built for Stellar Hacks: Full Orbit
+[Live demo](https://descriptor-kit.vercel.app/) · Built for Stellar Hacks: Full Orbit
 
 A wallet can show you a function name and `1000000000`. It cannot tell you that you are about to let a
 stranger spend 100 USDC. Descriptor Kit can. Paste what you are asked to sign and read it in plain words:
@@ -11,11 +11,11 @@ the raw data and the reason, never a guess.
 
 ## For judges, 60 seconds
 
-Needs Node.js 22.18 or newer. No keys or accounts.
+No keys or accounts. Steps 3 and 4 need Node.js 22.18 or newer.
 
-1. `npm install && npm run dev`, then open http://localhost:5173. A fake USDC is already on screen with its warning.
+1. Open the [live demo](https://descriptor-kit.vercel.app/). A fake USDC is already on screen with its warning.
 2. Open **Descriptor Check** and switch to **Altered by us for the demo**: every transaction turns `HIDDEN_OUTFLOW`.
-3. `npm run verify`: reads our four Testnet transactions from the network and computes the saved report again.
+3. `npm install && npm run verify`: reads our four Testnet transactions from the network and computes the saved report again.
 4. `npm test`: 85 tests.
 
 | Criterion | What to look at | Proof |
