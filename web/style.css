@@ -83,7 +83,7 @@ header nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(
 .verdict { border: 2px solid var(--ink); padding: 16px; margin: 12px 0 20px; }
 .verdict h2 { font: 700 2rem/1.1 var(--serif); letter-spacing: 0; text-transform: none; color: var(--ink); margin: 0 0 8px; }
 .verdict p, .alarm p { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
-.alarm h2 { overflow-wrap: anywhere; }
+.alarm h2 { overflow-wrap: anywhere; font-size: clamp(1.4rem, 7.4vw, 2.75rem); }
 
 footer { margin-top: 40px; padding-bottom: 40px; color: var(--soft); font-size: 0.9rem; font-style: italic; }
 a { color: inherit; }
